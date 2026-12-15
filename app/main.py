@@ -43,7 +43,9 @@ async def measure(request: Request, call_next):
     start = time.time()
     response = await call_next(request)
     duration = time.time() - start
-    path = request.url.path
+    # use the route template (/todos/{todo_id}) instead of the real URL (/todos/17)
+    route = request.scope.get("route")
+    path = route.path if route else request.url.path
     if path != "/metrics":
         REQUEST_COUNT.labels(request.method, path, response.status_code).inc()
         REQUEST_TIME.labels(path).observe(duration)
