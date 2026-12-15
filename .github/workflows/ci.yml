@@ -1,0 +1,59 @@
+name: CI Pipeline
+
+# When does the pipeline run?
+on:
+  push:
+    branches: [main]      # every push to main
+  pull_request:
+    branches: [main]      # every pull request to main
+  workflow_dispatch:      # a "Run workflow" button in GitHub
+
+jobs:
+  # ---------- Stage 1 + 2: build and test ----------
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build (install dependencies)
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Test (run pytest)
+        run: python -m pytest -v
+
+  # ---------- Stage 3: package (Docker image) ----------
+  package:
+    needs: build-and-test          # runs only if the tests passed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write              # allowed to push to GitHub Container Registry
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Image name in lowercase
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
+
+      - name: Build the Docker image
+        run: docker build -t $IMAGE:latest -t $IMAGE:${{ github.sha }} .
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image
+        if: github.event_name != 'pull_request'
+        run: |
+          docker push $IMAGE:latest
+          docker push $IMAGE:${{ github.sha }}
