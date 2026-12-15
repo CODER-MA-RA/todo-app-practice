@@ -1,0 +1,19 @@
+groups:
+  - name: todo-app-alerts
+    rules:
+      - alert: HighErrorRate
+        # more than 0.1 errors (4xx/5xx) per second during the last minute
+        expr: sum(rate(http_requests_total{status=~"4..|5.."}[1m])) > 0.1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "To-Do API is returning many errors"
+
+      - alert: AppDown
+        expr: up{job="todo-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "To-Do API is down"
