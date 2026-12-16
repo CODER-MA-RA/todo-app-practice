@@ -4,5 +4,11 @@ datasources:
     uid: prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090   # Grafana reads data from Prometheus
+    url: http://prometheus:9090   # Grafana reads metrics from Prometheus
     isDefault: true
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100         # Grafana reads logs from Loki
